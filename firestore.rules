@@ -48,6 +48,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ⭐ PERFILES PÚBLICOS (Nombre, avatar, bio, XP — para leaderboard y /u/[id])
+    match /public_profiles/{userId} {
+      allow read: if true;
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
     // ✅ ADMIN DIOS: acceso total a todo el sistema (Leer, Crear, Actualizar, Eliminar)
     match /{document=**} {
       allow read, create, update, delete: if isAdmin();

@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     }
     
     const adminData = userDoc.data() as UserProfile;
-    if (adminData?.role !== 'admin' && decodedToken.email !== 'demo@learnstream.ai') {
+    if (adminData?.role !== 'admin') {
       return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 });
     }
 

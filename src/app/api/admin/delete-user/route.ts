@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     const requesterDoc = await adminDb.collection('users').doc(decodedToken.uid).get();
-    if (!requesterDoc.exists || requesterDoc.data()?.role !== 'admin' && decodedToken.email !== 'demo@learnstream.ai') {
+    if (!requesterDoc.exists || requesterDoc.data()?.role !== 'admin') {
       return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 });
     }
 

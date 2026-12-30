@@ -284,9 +284,13 @@ export default function AdminPodcastsClient() {
       Usa \\n para los saltos de línea, nunca saltos reales de línea.
       Todo en ESPAÑOL LATINO.`;
 
+      const token = user ? await user.getIdToken() : '';
       const res = await fetch('/api/ai/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ prompt, provider: 'auto' }) // Usa la lógica unificada
       });
 

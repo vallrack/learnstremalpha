@@ -191,9 +191,13 @@ export default function AdminChallengesClient() {
       - Todo en ESPAÑOL LATINO salvo que el contenido sea explícitamente en inglés.`;
 
       // Llamada al nuevo API Route unificado
+      const token = user ? await user.getIdToken() : '';
       const res = await fetch('/api/ai/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           prompt,
           provider: aiEngine === 'gemini' ? 'gemini' : 
