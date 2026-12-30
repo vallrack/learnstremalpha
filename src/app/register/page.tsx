@@ -2,7 +2,8 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useAuth, useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signInWithPopup, signInWithRedirect, getRedirectResult } from 'firebase/auth';
+import { createGoogleProvider, formatGoogleAuthError } from '@/lib/auth/google-auth';
 import { doc, getDoc, serverTimestamp, collection, query, where } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -46,6 +47,25 @@ function RegisterContent() {
   const { data: availableCourses, isLoading: isLoadingCourses } = useCollection(coursesQuery);
 
   useEffect(() => {
+    if (!auth) return;
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (result?.user) {
+          setLoading(true);
+          await syncUserProfile(result.user);
+          router.push('/dashboard');
+        }
+      })
+      .catch((err: any) => {
+        if (err?.code) {
+          const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
+          setError({ message: formatGoogleAuthError(err, hostname), code: err.code });
+        }
+        setLoading(false);
+      });
+  }, [auth]);
+
+  useEffect(() => {
     if (user && !loading) {
       router.push('/dashboard');
     }
@@ -65,7 +85,7 @@ function RegisterContent() {
       if (!userDoc.exists()) {
         setDocumentNonBlocking(userRef, {
           id: authUser.uid,
-          displayName: nameOverride || authUser.email?.split('@')[0] || 'Estudiante',
+          displayName: nameOverride || authUser.displayName || authUser.email?.split('@')[0] || 'Estudiante',
           email: authUser.email,
           profileImageUrl: authUser.photoURL || `https://picsum.photos/seed/${authUser.uid}/200/200`,
           createdAt: serverTimestamp(),
@@ -137,14 +157,19 @@ function RegisterContent() {
   const handleGoogleLogin = async () => {
     setLoading(true);
     setError(null);
+    const provider = createGoogleProvider();
     try {
-      const provider = new GoogleAuthProvider();
       const userCredential = await signInWithPopup(auth, provider);
       await syncUserProfile(userCredential.user);
       router.push('/dashboard');
     } catch (err: any) {
-      if (err.code !== 'auth/popup-closed-by-user') {
-        setError({ message: 'Error al iniciar sesión con Google.', code: err.code });
+      if (err.code === 'auth/popup-blocked') {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
+      if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+        const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
+        setError({ message: formatGoogleAuthError(err, hostname), code: err.code });
       }
       setLoading(false);
     }

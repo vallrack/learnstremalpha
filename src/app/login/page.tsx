@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth, useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { signInWithEmailAndPassword, signInAnonymously, createUserWithEmailAndPassword, updateProfile, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { signInWithEmailAndPassword, signInAnonymously, createUserWithEmailAndPassword, updateProfile, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider } from 'firebase/auth';
+import { createGoogleProvider, formatGoogleAuthError } from '@/lib/auth/google-auth';
 import { doc, getDoc, serverTimestamp, collection, query, where } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useRouter } from 'next/navigation';
@@ -44,6 +45,33 @@ export default function LoginPage() {
   const { data: availableCourses, isLoading: isLoadingCourses } = useCollection(coursesQuery);
 
   useEffect(() => {
+    if (!auth) return;
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (result?.user) {
+          setLoading(true);
+          await syncUserProfile(result.user);
+          router.push('/dashboard');
+        }
+      })
+      .catch((err: any) => {
+        if (err?.code === 'auth/account-exists-with-different-credential') {
+          const googleCredential = GoogleAuthProvider.credentialFromError(err);
+          setPendingGoogleCredential(googleCredential);
+          setLinkingEmail(err.customData?.email || '');
+          setError({
+            message: `Este correo (${err.customData?.email || ''}) ya tiene cuenta con contraseña. Ingresa tu contraseña para vincular tu cuenta de Google automáticamente.`,
+            code: err.code
+          });
+        } else if (err?.code) {
+          const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
+          setError({ message: formatGoogleAuthError(err, hostname), code: err.code });
+        }
+        setLoading(false);
+      });
+  }, [auth]);
+
+  useEffect(() => {
     if (user && !loading) {
       router.push('/dashboard');
     }
@@ -64,7 +92,7 @@ export default function LoginPage() {
       if (!userDoc.exists()) {
         setDocumentNonBlocking(userRef, {
           id: authUser.uid,
-          displayName: nameOverride || authUser.email?.split('@')[0] || 'Estudiante',
+          displayName: nameOverride || authUser.displayName || authUser.email?.split('@')[0] || 'Estudiante',
           email: authUser.email,
           profileImageUrl: authUser.photoURL || `https://picsum.photos/seed/${authUser.uid}/200/200`,
           createdAt: serverTimestamp(),
@@ -169,12 +197,16 @@ export default function LoginPage() {
   const handleGoogleLogin = async () => {
     setLoading(true);
     setError(null);
+    const provider = createGoogleProvider();
     try {
-      const provider = new GoogleAuthProvider();
       const userCredential = await signInWithPopup(auth, provider);
       await syncUserProfile(userCredential.user);
       router.push('/dashboard');
     } catch (err: any) {
+      if (err.code === 'auth/popup-blocked') {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
       if (err.code === 'auth/account-exists-with-different-credential') {
         // El email ya existe con email/password — guardamos el credential de Google
         // y pedimos la contraseña al usuario para hacer el linking
@@ -186,7 +218,8 @@ export default function LoginPage() {
           code: err.code
         });
       } else if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
-        setError({ message: 'Error al iniciar sesión con Google. Intenta de nuevo.', code: err.code });
+        const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
+        setError({ message: formatGoogleAuthError(err, hostname), code: err.code });
       }
       setLoading(false);
     }
