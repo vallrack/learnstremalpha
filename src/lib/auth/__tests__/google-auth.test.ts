@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatGoogleAuthError } from '@/lib/auth/google-auth';
+import { formatGoogleAuthError, shouldFallbackToRedirect } from '@/lib/auth/google-auth';
 
 describe('formatGoogleAuthError', () => {
   it('explains unauthorized-domain with hostname', () => {
@@ -16,5 +16,13 @@ describe('formatGoogleAuthError', () => {
   it('includes error code for unknown errors', () => {
     const msg = formatGoogleAuthError({ code: 'auth/custom-error' });
     expect(msg).toContain('auth/custom-error');
+  });
+});
+
+describe('shouldFallbackToRedirect', () => {
+  it('returns true for popup-blocked and window.open TypeError', () => {
+    expect(shouldFallbackToRedirect({ code: 'auth/popup-blocked' })).toBe(true);
+    expect(shouldFallbackToRedirect({ message: 'window.open is not a function' })).toBe(true);
+    expect(shouldFallbackToRedirect({ code: 'auth/network-request-failed' })).toBe(false);
   });
 });

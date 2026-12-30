@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useAuth, useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signInWithPopup, signInWithRedirect, getRedirectResult } from 'firebase/auth';
-import { createGoogleProvider, formatGoogleAuthError } from '@/lib/auth/google-auth';
+import { createGoogleProvider, formatGoogleAuthError, canUsePopup, shouldFallbackToRedirect } from '@/lib/auth/google-auth';
 import { doc, getDoc, serverTimestamp, collection, query, where } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -163,11 +163,15 @@ function RegisterContent() {
     setError(null);
     const provider = createGoogleProvider();
     try {
+      if (!canUsePopup()) {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
       const userCredential = await signInWithPopup(auth, provider);
       await syncUserProfile(userCredential.user);
       router.push('/dashboard');
     } catch (err: any) {
-      if (err.code === 'auth/popup-blocked') {
+      if (shouldFallbackToRedirect(err)) {
         await signInWithRedirect(auth, provider);
         return;
       }

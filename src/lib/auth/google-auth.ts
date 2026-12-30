@@ -6,6 +6,20 @@ export function createGoogleProvider(): GoogleAuthProvider {
   return provider;
 }
 
+export function canUsePopup(): boolean {
+  return typeof window !== 'undefined' && typeof window.open === 'function';
+}
+
+export function shouldFallbackToRedirect(err: { code?: string; message?: string }): boolean {
+  const code = err?.code;
+  const message = String(err?.message || '');
+  return (
+    code === 'auth/popup-blocked' ||
+    code === 'auth/operation-not-supported-in-this-environment' ||
+    message.includes('window.open')
+  );
+}
+
 export function formatGoogleAuthError(err: { code?: string; message?: string }, hostname?: string): string {
   const code = err?.code;
   switch (code) {
