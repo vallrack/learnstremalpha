@@ -19,9 +19,11 @@ export function formatGoogleAuthError(err: { code?: string; message?: string }, 
       return 'Error de red al conectar con Google. Verifica tu conexión e intenta de nuevo.';
     case 'auth/internal-error':
       return 'Error interno de Firebase Auth al iniciar con Google. Verifica la configuración OAuth en Firebase Console.';
-    default:
-      return code
-        ? `Error al iniciar sesión con Google (${code}). Intenta de nuevo.`
+    default: {
+      const detail = code || err?.message;
+      return detail
+        ? `Error al iniciar sesión con Google (${detail}). Intenta de nuevo.`
         : 'Error al iniciar sesión con Google. Intenta de nuevo.';
+    }
   }
 }

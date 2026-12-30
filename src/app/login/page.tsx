@@ -195,6 +195,10 @@ export default function LoginPage() {
   const [pendingGoogleCredential, setPendingGoogleCredential] = useState<any>(null);
 
   const handleGoogleLogin = async () => {
+    if (!auth) {
+      setError({ message: 'El servicio de autenticación aún no está listo. Recarga la página e intenta de nuevo.' });
+      return;
+    }
     setLoading(true);
     setError(null);
     const provider = createGoogleProvider();
