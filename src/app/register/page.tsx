@@ -50,10 +50,17 @@ function RegisterContent() {
     if (!auth) return;
     getRedirectResult(auth)
       .then(async (result) => {
+        const hadPendingRedirect = typeof window !== 'undefined' && sessionStorage.getItem('google_redirect_pending') === '1';
+        if (typeof window !== 'undefined') sessionStorage.removeItem('google_redirect_pending');
+
         if (result?.user) {
           setLoading(true);
           await syncUserProfile(result.user);
           router.push('/dashboard');
+        } else if (hadPendingRedirect && !auth.currentUser) {
+          setError({
+            message: 'No se pudo completar el inicio de sesión con Google tras la redirección (el navegador o visor embebido bloqueó las cookies de sesión entre dominios). Abre la app directamente en Chrome/Edge o ingresa con tu correo y contraseña.'
+          });
         }
       })
       .catch((err: any) => {
@@ -164,6 +171,7 @@ function RegisterContent() {
     const provider = createGoogleProvider();
     try {
       if (!canUsePopup()) {
+        sessionStorage.setItem('google_redirect_pending', '1');
         await signInWithRedirect(auth, provider);
         return;
       }
@@ -172,6 +180,7 @@ function RegisterContent() {
       router.push('/dashboard');
     } catch (err: any) {
       if (shouldFallbackToRedirect(err)) {
+        sessionStorage.setItem('google_redirect_pending', '1');
         await signInWithRedirect(auth, provider);
         return;
       }
