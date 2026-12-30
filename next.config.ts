@@ -132,6 +132,18 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async rewrites() {
+    return [
+      {
+        source: '/__/auth/:path*',
+        destination: 'https://devforge-academy.firebaseapp.com/__/auth/:path*',
+      },
+      {
+        source: '/__/firebase/init.json',
+        destination: 'https://devforge-academy.firebaseapp.com/__/firebase/init.json',
+      },
+    ];
+  },
   turbopack: {},
 };
 

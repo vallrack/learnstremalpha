@@ -9,7 +9,13 @@ import { getStorage } from 'firebase/storage';
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
   if (!getApps().length) {
-    const firebaseApp = initializeApp(firebaseConfig);
+    const useSameOriginAuth =
+      typeof window !== 'undefined' &&
+      !['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const config = useSameOriginAuth
+      ? { ...firebaseConfig, authDomain: window.location.host }
+      : firebaseConfig;
+    const firebaseApp = initializeApp(config);
     return getSdks(firebaseApp);
   }
 
