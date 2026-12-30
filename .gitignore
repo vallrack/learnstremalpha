@@ -45,3 +45,8 @@ next-env.d.ts
 # firebase
 firebase-debug.log
 firestore-debug.log
+
+# build & error logs
+*errors*.txt
+*output*.txt
+.modified

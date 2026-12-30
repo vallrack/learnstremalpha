@@ -1,13 +1,9 @@
-import { Resend } from 'resend';
 import { BrevoClient } from '@getbrevo/brevo';
 import { DEFAULT_BRANDING } from '../branding/branding-config';
 
-// Configuración de Resend
-const resend = new Resend(process.env.RESEND_API_KEY || 're_E8feRJYo_7ei253LwNVE7PQahPkqFoiPi');
-
 // Configuración de Brevo (V5 Moderno)
-const brevo = new BrevoClient({ 
-  apiKey: process.env.BREVO_API_KEY || 'YOUR_BREVO_API_KEY'
+const brevo = new BrevoClient({
+  apiKey: process.env.BREVO_API_KEY || ''
 });
 
 // Remitente verificado en Brevo (vallrack67@gmail.com)

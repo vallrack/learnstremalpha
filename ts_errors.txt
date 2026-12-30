@@ -1,3 +1,0 @@
-﻿src/ai/flows/ask-lesson-questions.ts(19,63): error TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
-  Type 'String' has no call signatures.
-src/firebase/index.ts(40,1): error TS2308: Module './firestore/use-collection' has already exported a member named 'WithId'. Consider explicitly re-exporting to resolve the ambiguity.
